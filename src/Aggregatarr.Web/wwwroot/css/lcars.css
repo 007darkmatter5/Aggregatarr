@@ -262,9 +262,10 @@ html[data-theme="lcars"] .updated,
 html[data-theme="lcars"] .eyebrow { color: var(--lcars-peach); }
 
 html[data-theme="lcars"] .queue-filter-label { color: var(--lcars-peach); }
-html[data-theme="lcars"] .queue-chip {
+html[data-theme="lcars"] button.queue-chip {
   border: 0;
   border-radius: 999px;
+  padding: 0.22rem 0.35rem 0.22rem 0.85rem;
   background: var(--lcars-peach);
   color: #000;
   font-family: Antonio, "Arial Narrow", sans-serif;
@@ -272,12 +273,17 @@ html[data-theme="lcars"] .queue-chip {
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
-html[data-theme="lcars"] .queue-chip span { color: #000; }
-html[data-theme="lcars"] .queue-chip.tone-1 { background: var(--lcars-lavender); }
-html[data-theme="lcars"] .queue-chip.tone-2 { background: var(--lcars-purple); }
-html[data-theme="lcars"] .queue-chip.tone-3 { background: var(--lcars-blue); }
-html[data-theme="lcars"] .queue-chip.tone-unmatched { background: var(--lcars-tan); }
-html[data-theme="lcars"] .queue-chip.on { outline: 3px solid #fff; outline-offset: -3px; }
+html[data-theme="lcars"] button.queue-chip .queue-chip-count {
+  background: rgba(0, 0, 0, 0.18);
+  color: #000;
+}
+html[data-theme="lcars"] button.queue-chip.tone-1 { background: var(--lcars-lavender); }
+html[data-theme="lcars"] button.queue-chip.tone-2 { background: var(--lcars-purple); }
+html[data-theme="lcars"] button.queue-chip.tone-3 { background: var(--lcars-blue); }
+html[data-theme="lcars"] button.queue-chip.tone-unmatched { background: var(--lcars-tan); }
+html[data-theme="lcars"] button.queue-chip.on { outline: 3px solid #fff; outline-offset: -3px; }
+html[data-theme="lcars"] button.queue-chip.is-empty { opacity: 0.48; }
+html[data-theme="lcars"] button.queue-chip.is-empty.on { opacity: 0.9; }
 
 html[data-theme="lcars"] .mud-button {
   border-radius: 999px;

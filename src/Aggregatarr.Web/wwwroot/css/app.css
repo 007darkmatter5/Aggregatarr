@@ -133,27 +133,51 @@ h1, h2, h3, .brand-lockup span {
 }
 
 .queue-filters { display: flex; flex-direction: column; gap: 0.55rem; margin-bottom: 0.85rem; }
-.queue-filter-row { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.queue-filter-row { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; }
 .queue-filter-label {
+  flex: 0 0 auto;
   font-size: 0.72rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ag-muted);
-  min-width: 3.2rem;
+  min-width: 4.6rem;
+  margin-right: 0.15rem;
 }
-.queue-chip {
+button.queue-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex: 0 0 auto;
   border: 1px solid var(--ag-border);
-  background: transparent;
+  background: var(--ag-surface);
   color: inherit;
   border-radius: 999px;
-  padding: 0.28rem 0.75rem;
+  padding: 0.2rem 0.35rem 0.2rem 0.75rem;
   font: inherit;
+  line-height: 1.2;
+  white-space: nowrap;
   cursor: pointer;
 }
-.queue-chip span { color: var(--ag-muted); margin-left: 0.3rem; }
-.queue-chip.on { background: var(--ag-amber); color: #1c130b; border-color: transparent; }
-.queue-chip.on span { color: #1c130b; }
-.queue-chip:focus-visible { outline: 2px solid var(--ag-blue); outline-offset: 2px; }
+.queue-chip-name { color: inherit; }
+.queue-chip-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.4rem;
+  padding: 0.08rem 0.42rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ag-muted) 24%, transparent);
+  color: var(--ag-muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+button.queue-chip.on { background: var(--ag-amber); color: #1c130b; border-color: transparent; }
+button.queue-chip.on .queue-chip-count { background: rgba(28, 19, 11, 0.16); color: #1c130b; }
+button.queue-chip.is-empty { opacity: 0.45; }
+button.queue-chip.is-empty.on { opacity: 0.82; }
+button.queue-chip:focus-visible { outline: 2px solid var(--ag-blue); outline-offset: 2px; }
 
 .section-head, .toolbar {
   display: flex;
@@ -362,7 +386,7 @@ h1, h2, h3, .brand-lockup span {
   .stat-row { grid-template-columns: 1fr 1fr; }
   .queue-row { flex-direction: column; }
   .queue-actions { flex-direction: row; }
-  .queue-filter-row { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 0.2rem; }
+  .queue-filter-row { flex-wrap: wrap; overflow-x: visible; padding-bottom: 0.15rem; }
   .cal-day { min-height: 4.4rem; padding: 0.25rem; }
   .cal-pill span { display: none; }
   .cal-pill { width: auto; padding: 0.1rem; }

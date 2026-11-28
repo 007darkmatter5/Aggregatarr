@@ -11,18 +11,27 @@
 <div class="queue-filters" aria-label="Filter the queue">
     <div class="queue-filter-row">
         <span class="queue-filter-label">App</span>
-        <button type="button" class="queue-chip @(Selection.IsActive ? null : "on")" @onclick="Clear">All <span>@Snapshot.Queue.Count</span></button>
+        @{
+            var allCount = Snapshot.Queue.Count;
+        }
+        <button type="button" class="@Chip(Selection.IsActive ? null : "on", null, allCount)" @onclick="Clear">
+            <span class="queue-chip-name">All</span>
+            <span class="queue-chip-count">@allCount</span>
+        </button>
         @for (var i = 0; i < Apps.Count; i++)
         {
             var app = Apps[i];
             var slug = SlugFor(AppSlugs, app.ServiceId);
             var on = Has(AppQuery, slug);
-            <button type="button" class="queue-chip tone-@(i % 4) @(on ? "on" : null)" @onclick="() => ToggleApp(slug)">
-                @app.Name <span>@CountApp(app.ServiceId)</span>
+            var count = CountApp(app.ServiceId);
+            <button type="button" class="@Chip(on ? "on" : null, $"tone-{i % 4}", count)" @onclick="() => ToggleApp(slug)">
+                <span class="queue-chip-name">@app.Name</span>
+                <span class="queue-chip-count">@count</span>
             </button>
         }
-        <button type="button" class="queue-chip tone-unmatched @(Has(AppQuery, QueueFilter.UnmatchedSlug) ? "on" : null)" @onclick='() => ToggleApp(QueueFilter.UnmatchedSlug)'>
-            Unmatched <span>@UnmatchedCount</span>
+        <button type="button" class="@Chip(Has(AppQuery, QueueFilter.UnmatchedSlug) ? "on" : null, "tone-unmatched", UnmatchedCount)" @onclick='() => ToggleApp(QueueFilter.UnmatchedSlug)'>
+            <span class="queue-chip-name">Unmatched</span>
+            <span class="queue-chip-count">@UnmatchedCount</span>
         </button>
     </div>
     <div class="queue-filter-row">
@@ -32,8 +41,10 @@
             var client = Clients[i];
             var slug = SlugFor(ClientSlugs, client.ServiceId);
             var on = Has(ClientQuery, slug);
-            <button type="button" class="queue-chip tone-@(i % 4) @(on ? "on" : null)" @onclick="() => ToggleClient(slug)">
-                @client.Name <span>@CountClient(client.ServiceId)</span>
+            var count = CountClient(client.ServiceId);
+            <button type="button" class="@Chip(on ? "on" : null, $"tone-{i % 4}", count)" @onclick="() => ToggleClient(slug)">
+                <span class="queue-chip-name">@client.Name</span>
+                <span class="queue-chip-count">@count</span>
             </button>
         }
     </div>
@@ -125,6 +136,18 @@ else
     }
 
     private static bool Has(IEnumerable<string>? values, string slug) => Tokens(values).Contains(slug);
+
+    private static string Chip(string? state, string? tone, int count)
+    {
+        var parts = new List<string> { "queue-chip" };
+        if (!string.IsNullOrEmpty(tone))
+            parts.Add(tone);
+        if (!string.IsNullOrEmpty(state))
+            parts.Add(state);
+        if (count == 0)
+            parts.Add("is-empty");
+        return string.Join(' ', parts);
+    }
 
     private void ToggleApp(string slug)
     {
