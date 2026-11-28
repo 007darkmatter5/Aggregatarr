@@ -131,7 +131,17 @@ app.Use(async (context, next) =>
     context.Response.Headers["X-Robots-Tag"] = "noindex, nofollow";
     await next();
 });
-app.UseStaticFiles();
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = ctx =>
+    {
+        // Pages address stylesheets by content hash. The unhashed path stays
+        // reachable for older links, but a proxy must not keep a pre-upgrade copy.
+        var path = ctx.Context.Request.Path.Value;
+        if (path is not null && (path.EndsWith(".css", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".js", StringComparison.OrdinalIgnoreCase)))
+            ctx.Context.Response.Headers.CacheControl = "no-cache";
+    }
+});
 app.UseAuthentication();
 app.Use(async (context, next) =>
 {
@@ -197,6 +207,9 @@ app.MapGet("/media/{serviceId:guid}/{**path}", async (Guid serviceId, string pat
 }).RequireAuthorization();
 
 app.MapRazorPages();
+// Fingerprinted stylesheets. Anonymous, or the login page cannot load them:
+// the fallback auth policy would otherwise challenge every static-asset endpoint.
+app.MapStaticAssets().AllowAnonymous();
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 
 app.Run();

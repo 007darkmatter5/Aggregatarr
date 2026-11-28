@@ -10,7 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Aggregatarr.Tests;
 
-public sealed class AppFactory : WebApplicationFactory<Program>
+public class AppFactory : WebApplicationFactory<Program>
 {
     public string ConfigDirectory { get; } = Path.Combine(Path.GetTempPath(), "aggregatarr-tests", Guid.NewGuid().ToString("N"));
 
