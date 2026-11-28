@@ -46,7 +46,7 @@ LCARS is an original layout in the TNG/Voyager style: black field, orange elbow,
 
 ## What you can do
 
-- **Queue.** qBittorrent torrents and SABnzbd jobs in one list, matched to the Sonarr episode, Radarr movie, or Lidarr album when the download id lines up. Name, client, progress, speed, ETA, size, and state. Failed and stuck rows stay at the top. Imports that are still sitting in an *arr queue show up even after the client has finished.
+- **Queue.** qBittorrent torrents and SABnzbd jobs in one list, matched to the Sonarr episode, Radarr movie, or Lidarr album when the download id lines up. Filter chips for each app instance and each download client combine with AND, and the choice stays in the URL (`?app=sonarr-4k&client=qbittorrent`). Name, client, progress, speed, ETA, size, and state. Failed and stuck rows stay at the top. Imports that are still sitting in an *arr queue show up even after the client has finished.
 - **Calendar.** Upcoming Sonarr episodes, Radarr releases, and Lidarr albums. Month, week, and agenda. Posters come from the app that owns the title. Each entry is upcoming, missing, downloaded, or unmonitored.
 - **Activity.** Grabs, imports, failures, upgrades, completed downloads, and Bazarr subtitle events, newest first.
 - **Alerts.** Online or offline, version, response time, and the warnings each app reports: Servarr health, Bazarr health, SABnzbd warnings, qBittorrent errors. A dead service becomes a card that says why. It does not take the page down.

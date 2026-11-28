@@ -3,8 +3,41 @@
 @inherits LivePage
 @inject IActionService Actions
 @inject ISnackbar Snackbar
+@inject NavigationManager Navigation
+@using Aggregatarr.Merging
 
 <PageTitle>Queue · Aggregatarr</PageTitle>
+
+<div class="queue-filters" aria-label="Filter the queue">
+    <div class="queue-filter-row">
+        <span class="queue-filter-label">App</span>
+        <button type="button" class="queue-chip @(Selection.IsActive ? null : "on")" @onclick="Clear">All <span>@Snapshot.Queue.Count</span></button>
+        @for (var i = 0; i < Apps.Count; i++)
+        {
+            var app = Apps[i];
+            var slug = SlugFor(AppSlugs, app.ServiceId);
+            var on = Has(AppQuery, slug);
+            <button type="button" class="queue-chip tone-@(i % 4) @(on ? "on" : null)" @onclick="() => ToggleApp(slug)">
+                @app.Name <span>@CountApp(app.ServiceId)</span>
+            </button>
+        }
+        <button type="button" class="queue-chip tone-unmatched @(Has(AppQuery, QueueFilter.UnmatchedSlug) ? "on" : null)" @onclick='() => ToggleApp(QueueFilter.UnmatchedSlug)'>
+            Unmatched <span>@UnmatchedCount</span>
+        </button>
+    </div>
+    <div class="queue-filter-row">
+        <span class="queue-filter-label">Client</span>
+        @for (var i = 0; i < Clients.Count; i++)
+        {
+            var client = Clients[i];
+            var slug = SlugFor(ClientSlugs, client.ServiceId);
+            var on = Has(ClientQuery, slug);
+            <button type="button" class="queue-chip tone-@(i % 4) @(on ? "on" : null)" @onclick="() => ToggleClient(slug)">
+                @client.Name <span>@CountClient(client.ServiceId)</span>
+            </button>
+        }
+    </div>
+</div>
 
 <div class="toolbar">
     @foreach (var client in Clients)
@@ -17,11 +50,105 @@
     }
 </div>
 
-<QueueList Items="Snapshot.Queue" />
+@if (Filtered.Count == 0 && Snapshot.Queue.Count > 0)
+{
+    <div class="empty-state">
+        <MudIcon Icon="@Icons.Material.Filled.FilterAltOff" />
+        <div>
+            <strong>Nothing in this filter</strong>
+            <p>All clears it and shows the whole queue.</p>
+        </div>
+    </div>
+}
+else
+{
+    <QueueList Items="Filtered" />
+}
 
 @code {
-    private IEnumerable<ServiceHealth> Clients =>
-        Snapshot.Services.Where(s => s.Kind.IsDownloadClient());
+    [SupplyParameterFromQuery(Name = "app")]
+    public string[]? AppQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = "client")]
+    public string[]? ClientQuery { get; set; }
+
+    private IReadOnlyList<ServiceHealth> Apps =>
+        Snapshot.Services.Where(s => s.Kind.IsLibraryApp()).OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase).ToList();
+
+    private IReadOnlyList<ServiceHealth> Clients =>
+        Snapshot.Services.Where(s => s.Kind.IsDownloadClient()).OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase).ToList();
+
+    private IReadOnlyDictionary<Guid, string> AppSlugs =>
+        QueueFilter.Slugs(Apps.Select(s => (s.ServiceId, s.Name)));
+
+    private IReadOnlyDictionary<Guid, string> ClientSlugs =>
+        QueueFilter.Slugs(Clients.Select(s => (s.ServiceId, s.Name)));
+
+    private QueueFilterSelection Selection =>
+        QueueFilter.FromSlugs(AppQuery, ClientQuery, Invert(AppSlugs), Invert(ClientSlugs));
+
+    private IReadOnlyList<QueueItem> Filtered => QueueFilter.Apply(Snapshot.Queue, Selection);
+
+    private int UnmatchedCount => Snapshot.Queue.Count(QueueFilter.IsUnmatched);
+
+    private int CountApp(Guid id) => Snapshot.Queue.Count(item =>
+        item.ArrServiceId == id || (!item.ClientKind.IsDownloadClient() && item.ClientServiceId == id));
+
+    private int CountClient(Guid id) => Snapshot.Queue.Count(item =>
+        item.ClientKind.IsDownloadClient() && item.ClientServiceId == id);
+
+    private static string SlugFor(IReadOnlyDictionary<Guid, string> slugs, Guid id) =>
+        slugs.TryGetValue(id, out var slug) ? slug : id.ToString("N");
+
+    private static Dictionary<string, Guid> Invert(IReadOnlyDictionary<Guid, string> slugs)
+    {
+        var map = new Dictionary<string, Guid>(StringComparer.OrdinalIgnoreCase);
+        foreach (var pair in slugs)
+            map[pair.Value] = pair.Key;
+        return map;
+    }
+
+    private static HashSet<string> Tokens(IEnumerable<string>? values)
+    {
+        var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (values is null)
+            return set;
+        foreach (var value in values)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                continue;
+            foreach (var part in value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                set.Add(part);
+        }
+
+        return set;
+    }
+
+    private static bool Has(IEnumerable<string>? values, string slug) => Tokens(values).Contains(slug);
+
+    private void ToggleApp(string slug)
+    {
+        var apps = Tokens(AppQuery);
+        if (!apps.Add(slug))
+            apps.Remove(slug);
+        Go(apps, Tokens(ClientQuery));
+    }
+
+    private void ToggleClient(string slug)
+    {
+        var clients = Tokens(ClientQuery);
+        if (!clients.Add(slug))
+            clients.Remove(slug);
+        Go(Tokens(AppQuery), clients);
+    }
+
+    private void Clear() => Navigation.NavigateTo("/queue", replace: true);
+
+    private void Go(IEnumerable<string> apps, IEnumerable<string> clients)
+    {
+        var query = QueueFilter.Query(apps.OrderBy(s => s, StringComparer.OrdinalIgnoreCase), clients.OrderBy(s => s, StringComparer.OrdinalIgnoreCase));
+        Navigation.NavigateTo("/queue" + query, replace: true);
+    }
 
     private async Task PauseAll(ServiceHealth client) =>
         Snackbar.Add((await Actions.PauseAllAsync(client.ServiceId)).Message, Severity.Info);

@@ -132,6 +132,29 @@ h1, h2, h3, .brand-lockup span {
   align-items: start;
 }
 
+.queue-filters { display: flex; flex-direction: column; gap: 0.55rem; margin-bottom: 0.85rem; }
+.queue-filter-row { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.queue-filter-label {
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ag-muted);
+  min-width: 3.2rem;
+}
+.queue-chip {
+  border: 1px solid var(--ag-border);
+  background: transparent;
+  color: inherit;
+  border-radius: 999px;
+  padding: 0.28rem 0.75rem;
+  font: inherit;
+  cursor: pointer;
+}
+.queue-chip span { color: var(--ag-muted); margin-left: 0.3rem; }
+.queue-chip.on { background: var(--ag-amber); color: #1c130b; border-color: transparent; }
+.queue-chip.on span { color: #1c130b; }
+.queue-chip:focus-visible { outline: 2px solid var(--ag-blue); outline-offset: 2px; }
+
 .section-head, .toolbar {
   display: flex;
   justify-content: space-between;
@@ -339,6 +362,7 @@ h1, h2, h3, .brand-lockup span {
   .stat-row { grid-template-columns: 1fr 1fr; }
   .queue-row { flex-direction: column; }
   .queue-actions { flex-direction: row; }
+  .queue-filter-row { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 0.2rem; }
   .cal-day { min-height: 4.4rem; padding: 0.25rem; }
   .cal-pill span { display: none; }
   .cal-pill { width: auto; padding: 0.1rem; }

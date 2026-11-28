@@ -287,6 +287,23 @@ public sealed class DemoWorld
         },
         new DemoJob
         {
+            ItemId = "q-manual",
+            ClientId = DemoIds.Qbit,
+            ClientName = "qBittorrent",
+            ClientKind = ServiceKind.QBittorrent,
+            Title = "Manual.Notes.iso",
+            Subtitle = "Added by hand",
+            MatchedTo = null,
+            Progress = 0.22,
+            BaseSpeed = 1_100_000,
+            Speed = 1_100_000,
+            Size = 740_000_000,
+            State = "Downloading",
+            CanPause = true,
+            Phase = 0.8
+        },
+        new DemoJob
+        {
             ItemId = "arr-import",
             ClientId = DemoIds.Sonarr,
             ClientName = "Sonarr",
