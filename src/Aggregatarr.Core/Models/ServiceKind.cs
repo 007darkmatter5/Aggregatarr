@@ -51,6 +51,9 @@ public static class ServiceKindInfo
     public static bool IsDownloadClient(this ServiceKind kind) =>
         kind is ServiceKind.QBittorrent or ServiceKind.Sabnzbd;
 
+    public static bool IsLibraryApp(this ServiceKind kind) =>
+        kind is ServiceKind.Sonarr or ServiceKind.Radarr or ServiceKind.Lidarr;
+
     public static bool HasCalendar(this ServiceKind kind) =>
         kind is ServiceKind.Sonarr or ServiceKind.Radarr or ServiceKind.Lidarr;
 
