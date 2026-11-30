@@ -4,7 +4,21 @@ Aggregatarr is a self-hosted dashboard for a home media stack. It is one working
 
 It is not a tile launcher. The server polls each app, merges the results, and the page updates over the Blazor circuit. API keys and passwords never go to the browser.
 
-![Dashboard](docs/screenshots/dashboard-desktop.png)
+![LCARS dashboard](docs/screenshots/lcars-showcase-dashboard.png)
+
+## Themes
+
+The palette menu in the app bar, and the Theme card on Services, choose **Dark**, **Light**, or **LCARS**. Dark is the default and is unchanged. The choice is stored in the SQLite file under `/config`, so it survives a reload and shows up on another device pointed at the same install.
+
+LCARS is a Star Trek LCARS-inspired layout: a black field, an orange elbow, and pill segments in the usual palette. The type is Antonio, self-hosted under the SIL Open Font License (`src/Aggregatarr.Web/wwwroot/fonts/antonio/OFL.txt`). It does not use Star Trek logos. Health problems switch a frame segment to red, with a pulse that stays still when the browser asks for reduced motion.
+
+| Queue | Calendar |
+| --- | --- |
+| ![LCARS queue](docs/screenshots/lcars-showcase-queue.png) | ![LCARS calendar](docs/screenshots/lcars-showcase-calendar.png) |
+
+| Services | Dark, for comparison |
+| --- | --- |
+| ![LCARS services and theme picker](docs/screenshots/lcars-showcase-services.png) | ![Dark dashboard](docs/screenshots/dark-showcase-dashboard.png) |
 
 ## Screenshots
 
@@ -29,20 +43,6 @@ Phone width:
 Removing a download asks first. Pause and resume do not.
 
 ![Remove confirmation](docs/screenshots/queue-confirm-desktop.png)
-
-## Themes
-
-The app bar palette menu, and the Theme card on Services, choose **Dark**, **Light**, or **LCARS**. Dark is the default and is unchanged. The choice is stored in the SQLite file under `/config`, so it survives a reload and shows up on another device pointed at the same install.
-
-LCARS is an original layout in the TNG/Voyager style: black field, orange elbow, pill segments, and Antonio (self-hosted, SIL Open Font License, see `src/Aggregatarr.Web/wwwroot/fonts/antonio/OFL.txt`). It does not use Star Trek logos. Health problems switch a frame segment to red, with a pulse that stays still when the browser asks for reduced motion.
-
-| LCARS dashboard | LCARS phone |
-| --- | --- |
-| ![LCARS dashboard](docs/screenshots/lcars-dashboard-desktop.png) | ![LCARS phone](docs/screenshots/lcars-dashboard-phone.png) |
-
-| LCARS queue | LCARS calendar |
-| --- | --- |
-| ![LCARS queue](docs/screenshots/lcars-queue-desktop.png) | ![LCARS calendar](docs/screenshots/lcars-calendar-desktop.png) |
 
 ## What you can do
 
