@@ -44,7 +44,7 @@ public static class ServiceKindInfo
         ServiceKind.Prowlarr => "Prowlarr → Settings → General → Security → API Key.",
         ServiceKind.Bazarr => "Bazarr → Settings → General → Security → API Key.",
         ServiceKind.QBittorrent => "qBittorrent → Tools → Options → Web UI → Authentication.",
-        ServiceKind.Sabnzbd => "SABnzbd → Settings → General → Security → API Key. Requires SABnzbd 4+ so the key can be sent as a header.",
+        ServiceKind.Sabnzbd => "SABnzbd → Settings → General → Security → API Key. Sent as the apikey query parameter. SABnzbd ignores the X-Api-Key header.",
         _ => ""
     };
 

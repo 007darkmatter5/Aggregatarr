@@ -8,11 +8,19 @@ public static class SecretSanitizer
             return "";
 
         var cleaned = message;
-        if (!string.IsNullOrEmpty(apiKey))
-            cleaned = cleaned.Replace(apiKey, "***", StringComparison.Ordinal);
-        if (!string.IsNullOrEmpty(password))
-            cleaned = cleaned.Replace(password, "***", StringComparison.Ordinal);
+        cleaned = Redact(cleaned, apiKey);
+        cleaned = Redact(cleaned, password);
         return cleaned;
+    }
+
+    private static string Redact(string text, string? secret)
+    {
+        if (string.IsNullOrEmpty(secret))
+            return text;
+        var escaped = Uri.EscapeDataString(secret);
+        if (!string.Equals(escaped, secret, StringComparison.Ordinal))
+            text = text.Replace(escaped, "***", StringComparison.Ordinal);
+        return text.Replace(secret, "***", StringComparison.Ordinal);
     }
 
     public static string Clean(string? message, ConnectorContext context) =>

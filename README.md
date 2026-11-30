@@ -113,7 +113,7 @@ Demo mode seeds an account `demo` / `demo` and seven fake services (`sonarr.exam
 | Prowlarr | URL and API key | Settings → General → Security → API Key. Default port 9696. |
 | Bazarr | URL and API key | Settings → General → Security → API Key. Sent as `X-API-KEY`. Default port 6767. |
 | qBittorrent | URL, WebUI username, password | Tools → Options → Web UI. Default port 8080. WebAPI 2.11+ (qBittorrent 5) uses stop/start; older 4.x uses pause/resume, and Aggregatarr falls back when stop returns 404. |
-| SABnzbd | URL and API key | Settings → General → Security → API Key. Sent as the `X-Api-Key` header, which needs SABnzbd 4 or newer. Default port 8080, or whatever port you published through gluetun. |
+| SABnzbd | URL and API key | Settings → General → Security → API Key. Sent as the `apikey` query parameter, because SABnzbd 5.1 ignores `X-Api-Key`. The value is redacted before the request path is logged. Default port 8080, or whatever port you published through gluetun. |
 
 The key is not written into the page, the edit form, or a SignalR payload. The form says the key is stored. Leaving the field blank on edit keeps the current value. A replacement is encrypted and the box is cleared.
 
@@ -134,7 +134,7 @@ browser  --cookie-->  Blazor Server (MudBlazor)
 
 **Polling.** The queue is refreshed every 5 seconds. Calendar, history, and the slower health details are refreshed every 12th pass (about a minute). Each service has its own 8 second timeout. One app that does not answer is marked offline with the reason; the others still render.
 
-**Secrets.** ASP.NET Data Protection encrypts API keys and the qBittorrent password before they are written. The key ring lives in `/config/keys`. The key ring itself is not certificate-wrapped, which is the usual container tradeoff: protect the `/config` volume. SABnzbd's key is a header, not a query string, so request logs cannot record it. Connectors log the path and the service name. A failed response that echoes a key is scrubbed before it is shown or logged.
+**Secrets.** ASP.NET Data Protection encrypts API keys and the qBittorrent password before they are written. The key ring lives in `/config/keys`. The key ring itself is not certificate-wrapped, which is the usual container tradeoff: protect the `/config` volume. SABnzbd requires the key on the query string. The path is redacted before it is logged, so the key is not written to the log. Connectors log the path and the service name. A failed response that echoes a key is scrubbed before it is shown or logged.
 
 **Posters.** Relative `MediaCover` paths are fetched by the server with the API key and streamed from `/media/{serviceId}/...`. The browser never sees the key. Demo mode uses generated posters at `/demo/poster/{name}`.
 
