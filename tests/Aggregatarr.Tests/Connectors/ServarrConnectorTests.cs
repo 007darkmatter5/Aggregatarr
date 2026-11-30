@@ -239,7 +239,33 @@ public sealed class QBittorrentConnectorTests
         Assert.DoesNotContain(snapshot.Queue, q => q.Title.Contains("Seeding", StringComparison.Ordinal));
         Assert.Contains(snapshot.Activity, a => a.Kind == ActivityKind.Complete && a.Title == "Already.Seeding.iso");
         Assert.Contains(harness.Handler.Calls, c => c.Path.Contains("/auth/login", StringComparison.Ordinal) && c.Body!.Contains("demo-user", StringComparison.Ordinal));
-        Assert.All(harness.Handler.Calls, c => Assert.Contains("http://media.example:8989/", c.Headers["Referer"], StringComparison.Ordinal));
+        Assert.All(harness.Handler.Calls, c =>
+        {
+            Assert.Contains("http://media.example:8989/", c.Headers["Referer"], StringComparison.Ordinal);
+            Assert.False(c.Headers.ContainsKey("Authorization"));
+        });
+        harness.AssertNoSecrets();
+    }
+
+    [Fact]
+    public async Task Api_key_is_a_bearer_header_and_skips_login()
+    {
+        using var harness = QbitHarness(_ => HttpJson.Text("ok"));
+        var connector = new QBittorrentConnector(harness.Factory, Clock);
+        var context = harness.Context(apiKey: ConnectorHarness.ApiKey);
+        var snapshot = await connector.PollAsync(context, PollDepth.Fast, CancellationToken.None);
+        await connector.ExecuteAsync(context, new PauseItemAction("abc"), CancellationToken.None);
+
+        Assert.Equal("v5.0.2", snapshot.Version);
+        Assert.NotEmpty(harness.Handler.Calls);
+        Assert.DoesNotContain(harness.Handler.Calls, c => c.Path.Contains("/auth/login", StringComparison.Ordinal));
+        Assert.Contains(harness.Handler.Calls, c => c.Path.Contains("/torrents/stop", StringComparison.Ordinal));
+        Assert.All(harness.Handler.Calls, c =>
+        {
+            Assert.Equal("Bearer " + ConnectorHarness.ApiKey, c.Headers["Authorization"]);
+            Assert.DoesNotContain(ConnectorHarness.ApiKey, c.Path, StringComparison.Ordinal);
+            Assert.True(c.Body is null || !c.Body.Contains(ConnectorHarness.ApiKey, StringComparison.Ordinal));
+        });
         harness.AssertNoSecrets();
     }
 
@@ -267,6 +293,21 @@ public sealed class QBittorrentConnectorTests
         await old.ExecuteAsync(legacy.Context(apiKey: null, username: "demo-user", password: ConnectorHarness.Password), new PauseAllAction(), CancellationToken.None);
         Assert.Contains(legacy.Handler.Calls, c => c.Path.Contains("/torrents/pause", StringComparison.Ordinal) && c.Body!.Contains("hashes=all", StringComparison.Ordinal));
         legacy.AssertNoSecrets();
+    }
+
+    [Fact]
+    public async Task Connection_test_with_an_api_key_does_not_log_in()
+    {
+        using var harness = QbitHarness(_ => HttpJson.Text("Ok."));
+        var connector = new QBittorrentConnector(harness.Factory, Clock);
+        var result = await connector.TestAsync(harness.Context(apiKey: ConnectorHarness.ApiKey), CancellationToken.None);
+
+        Assert.True(result.Ok, result.Error);
+        Assert.Equal("v5.0.2", result.Version);
+        Assert.DoesNotContain(harness.Handler.Calls, c => c.Path.Contains("/auth/login", StringComparison.Ordinal));
+        Assert.Contains(harness.Handler.Calls, c => c.Path.Contains("/app/version", StringComparison.Ordinal));
+        Assert.All(harness.Handler.Calls, c => Assert.Equal("Bearer " + ConnectorHarness.ApiKey, c.Headers["Authorization"]));
+        harness.AssertNoSecrets();
     }
 
     [Fact]

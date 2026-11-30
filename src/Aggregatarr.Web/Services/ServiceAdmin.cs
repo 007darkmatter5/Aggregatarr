@@ -47,10 +47,12 @@ public sealed class ServiceAdmin(
         var creating = draft.Id is null || draft.Id == Guid.Empty;
         if (creating)
         {
-            if (draft.Kind.UsesApiKey() && string.IsNullOrWhiteSpace(draft.ApiKey))
+            if (draft.Kind.RequiresApiKey() && string.IsNullOrWhiteSpace(draft.ApiKey))
                 return (false, "An API key is required.");
-            if (draft.Kind.UsesPassword() && (string.IsNullOrWhiteSpace(draft.Username) || string.IsNullOrWhiteSpace(draft.Password)))
-                return (false, "A WebUI username and password are required.");
+            if (draft.Kind.UsesPassword()
+                && string.IsNullOrWhiteSpace(draft.ApiKey)
+                && (string.IsNullOrWhiteSpace(draft.Username) || string.IsNullOrWhiteSpace(draft.Password)))
+                return (false, "Enter an API key, or a WebUI username and password.");
 
             var sort = await db.Services.Select(s => (int?)s.SortOrder).MaxAsync(cancellationToken) ?? 0;
             entity = new ServiceEntity
@@ -70,18 +72,24 @@ public sealed class ServiceAdmin(
         entity.BaseUrl = uri.ToString();
         entity.Enabled = draft.Enabled;
         entity.Username = string.IsNullOrWhiteSpace(draft.Username) ? entity.Username : draft.Username.Trim();
-        if (draft.Kind.UsesPassword() && string.IsNullOrWhiteSpace(entity.Username))
-            return (false, "A WebUI username is required.");
 
+        // A blank box on edit means "keep the secret already stored", for a key or a password.
         if (!string.IsNullOrWhiteSpace(draft.ApiKey))
             entity.ApiKeyProtected = protector.Protect(draft.ApiKey.Trim());
         if (!string.IsNullOrWhiteSpace(draft.Password))
             entity.PasswordProtected = protector.Protect(draft.Password);
 
-        if (creating && draft.Kind.UsesApiKey() && entity.ApiKeyProtected is null)
+        var hasKey = !string.IsNullOrEmpty(entity.ApiKeyProtected);
+        if (draft.Kind.UsesPassword())
+        {
+            var hasLogin = !string.IsNullOrWhiteSpace(entity.Username) && !string.IsNullOrEmpty(entity.PasswordProtected);
+            if (!hasKey && !hasLogin)
+                return (false, "Enter an API key, or a WebUI username and password.");
+        }
+        else if (draft.Kind.RequiresApiKey() && !hasKey)
+        {
             return (false, "An API key is required.");
-        if (draft.Kind.UsesPassword() && entity.PasswordProtected is null)
-            return (false, "A WebUI password is required.");
+        }
 
         await db.SaveChangesAsync(cancellationToken);
         draft.Id = entity.Id;
