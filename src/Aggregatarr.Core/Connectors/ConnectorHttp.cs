@@ -29,14 +29,15 @@ internal static class ConnectorHttp
         if (content is not null)
             request.Content = content;
 
-        logger.LogInformation("{Service} {Method} {Path}", serviceName, method.Method, path);
+        var safePath = SecretSanitizer.Clean(path, apiKey, password);
+        logger.LogInformation("{Service} {Method} {Path}", serviceName, method.Method, safePath);
 
         using var response = await http.SendAsync(request, cancellationToken);
         var body = await response.Content.ReadAsStringAsync(cancellationToken);
         if (!response.IsSuccessStatusCode)
         {
             throw new InvalidOperationException(
-                $"{serviceName} returned {(int)response.StatusCode} for {path}. {SecretSanitizer.Clean(Trim(body), apiKey, password)}");
+                $"{serviceName} returned {(int)response.StatusCode} for {safePath}. {SecretSanitizer.Clean(Trim(body), apiKey, password)}");
         }
 
         if (string.IsNullOrWhiteSpace(body))
@@ -68,13 +69,14 @@ internal static class ConnectorHttp
         if (content is not null)
             request.Content = content;
 
-        logger.LogInformation("{Service} {Method} {Path}", serviceName, method.Method, path);
+        var safePath = SecretSanitizer.Clean(path, apiKey, password);
+        logger.LogInformation("{Service} {Method} {Path}", serviceName, method.Method, safePath);
         using var response = await http.SendAsync(request, cancellationToken);
         var body = await response.Content.ReadAsStringAsync(cancellationToken);
         if (!response.IsSuccessStatusCode)
         {
             throw new InvalidOperationException(
-                $"{serviceName} returned {(int)response.StatusCode} for {path}. {SecretSanitizer.Clean(Trim(body), apiKey, password)}");
+                $"{serviceName} returned {(int)response.StatusCode} for {safePath}. {SecretSanitizer.Clean(Trim(body), apiKey, password)}");
         }
 
         return body.Trim().Trim('"');

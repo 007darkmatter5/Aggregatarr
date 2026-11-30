@@ -298,7 +298,7 @@ public sealed class QBittorrentConnectorTests
 public sealed class SabnzbdConnectorTests
 {
     [Fact]
-    public async Task Poll_reads_queue_history_and_warnings_with_header_auth()
+    public async Task Poll_sends_the_api_key_on_the_query_and_keeps_it_out_of_the_log()
     {
         using var harness = SabHarness();
         var connector = new SabnzbdConnector(harness.Factory);
@@ -317,13 +317,60 @@ public sealed class SabnzbdConnectorTests
         Assert.Contains(snapshot.Warnings, w => w.Level == "error" && w.Message.Contains("news.example", StringComparison.Ordinal));
         Assert.Contains(snapshot.Activity, a => a.Kind == ActivityKind.Complete);
         Assert.Contains(snapshot.Activity, a => a.Kind == ActivityKind.Failure && a.Detail == "Not enough repair blocks");
+        var escaped = Uri.EscapeDataString(ConnectorHarness.ApiKey);
         Assert.All(harness.Handler.Calls, call =>
         {
             Assert.Equal(ConnectorHarness.ApiKey, call.Headers["X-Api-Key"]);
-            Assert.DoesNotContain("apikey=", call.Path, StringComparison.OrdinalIgnoreCase);
-            Assert.DoesNotContain(ConnectorHarness.ApiKey, call.Path, StringComparison.Ordinal);
+            Assert.Contains("apikey=" + escaped, call.Path, StringComparison.Ordinal);
         });
+        var logs = string.Join('\n', harness.Logs.Lines);
+        Assert.Contains("apikey=***", logs, StringComparison.Ordinal);
+        Assert.DoesNotContain(ConnectorHarness.ApiKey, logs, StringComparison.Ordinal);
         harness.AssertNoSecrets();
+    }
+
+    [Fact]
+    public async Task Connection_test_uses_a_key_required_endpoint()
+    {
+        using var harness = SabHarness();
+        var connector = new SabnzbdConnector(harness.Factory);
+        var result = await connector.TestAsync(harness.Context(), CancellationToken.None);
+
+        Assert.True(result.Ok, result.Error);
+        Assert.Equal("4.4.1", result.Version);
+        Assert.Contains(harness.Handler.Calls, c =>
+            c.Path.Contains("mode=queue", StringComparison.Ordinal)
+            && c.Path.Contains("limit=1", StringComparison.Ordinal)
+            && c.Path.Contains("apikey=" + Uri.EscapeDataString(ConnectorHarness.ApiKey), StringComparison.Ordinal));
+        Assert.DoesNotContain(harness.Handler.Calls, c => c.Path.Contains("mode=version", StringComparison.Ordinal));
+        harness.AssertNoSecrets();
+    }
+
+    [Fact]
+    public async Task Failed_request_redacts_the_api_key_from_the_error_and_the_log()
+    {
+        using var harness = new ConnectorHarness((_, _) =>
+            HttpJson.Text("API Key Required " + ConnectorHarness.ApiKey, HttpStatusCode.Forbidden));
+        var connector = new SabnzbdConnector(harness.Factory);
+        var result = await connector.TestAsync(harness.Context(), CancellationToken.None);
+
+        Assert.False(result.Ok);
+        Assert.DoesNotContain(ConnectorHarness.ApiKey, result.Error);
+        Assert.Contains("apikey=***", result.Error, StringComparison.Ordinal);
+        var logs = string.Join('\n', harness.Logs.Lines);
+        Assert.Contains("apikey=***", logs, StringComparison.Ordinal);
+        Assert.DoesNotContain(ConnectorHarness.ApiKey, logs, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Sanitizer_redacts_an_escaped_api_key()
+    {
+        const string key = "ab/cd+ef";
+        var path = "api?mode=queue&apikey=" + Uri.EscapeDataString(key);
+        var cleaned = SecretSanitizer.Clean(path, key, null);
+        Assert.Contains("apikey=***", cleaned, StringComparison.Ordinal);
+        Assert.DoesNotContain(key, cleaned, StringComparison.Ordinal);
+        Assert.DoesNotContain(Uri.EscapeDataString(key), cleaned, StringComparison.Ordinal);
     }
 
     [Fact]

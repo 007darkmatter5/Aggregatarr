@@ -6,8 +6,9 @@ using Microsoft.Extensions.Logging;
 namespace Aggregatarr.Connectors;
 
 /// <summary>
-/// SABnzbd API. The API key is sent as the X-Api-Key header (SABnzbd 4+) and never
-/// placed on the query string, so request logs cannot record it.
+/// SABnzbd API. <c>check_apikey()</c> reads the <c>apikey</c> query parameter and
+/// ignores <c>X-Api-Key</c> (SABnzbd 5.1.3). The header is still sent. The key is
+/// stripped from the path before it is logged.
 /// </summary>
 public sealed class SabnzbdConnector : IMediaConnector
 {
@@ -24,8 +25,10 @@ public sealed class SabnzbdConnector : IMediaConnector
     {
         try
         {
-            var version = await GetAsync(context, "mode=version", cancellationToken);
-            return new ConnectionTestResult(true, version.Str("version"), null);
+            // mode=version does not require a key, so it cannot prove the credential works.
+            var queueDoc = await GetAsync(context, "mode=queue&limit=1", cancellationToken);
+            var queue = queueDoc.Child("queue") ?? queueDoc;
+            return new ConnectionTestResult(true, queue.Str("version"), null);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -143,6 +146,8 @@ public sealed class SabnzbdConnector : IMediaConnector
     private Task<JsonElement> GetAsync(ConnectorContext context, string query, CancellationToken cancellationToken)
     {
         var path = "api?" + query + (query.Contains("output=", StringComparison.Ordinal) ? "" : "&output=json");
+        if (!string.IsNullOrWhiteSpace(context.ApiKey))
+            path += "&apikey=" + Uri.EscapeDataString(context.ApiKey);
         return ConnectorHttp.SendJsonAsync(
             context.Http,
             HttpMethod.Get,
