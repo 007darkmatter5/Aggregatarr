@@ -47,11 +47,11 @@
                     <MudSwitch T="bool" Value="service.Enabled" ValueChanged="v => Toggle(service, v)" Color="Color.Primary" aria-label="Enabled" />
                 </div>
                 <div class="service-card-meta">
-                    @if (service.Kind.UsesApiKey())
+                    @if (service.HasApiKey || service.Kind.RequiresApiKey())
                     {
                         <span>@(service.HasApiKey ? "API key stored on the server" : "No API key")</span>
                     }
-                    @if (service.Kind.UsesPassword())
+                    @if (service.Kind.UsesPassword() && (service.HasPassword || !service.HasApiKey))
                     {
                         <span>@(service.Username ?? "No username") · @(service.HasPassword ? "password stored on the server" : "no password")</span>
                     }
@@ -107,14 +107,15 @@
             <MudTextField @bind-Value="_draft.BaseUrl" Label="Base URL" Variant="Variant.Outlined" Margin="Margin.Dense" HelperText="@UrlHint" />
             @if (_draft.Kind.UsesPassword())
             {
-                <MudTextField @bind-Value="_draft.Username" Label="WebUI username" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                <MudTextField @bind-Value="_draft.Username" Label="WebUI username" Variant="Variant.Outlined" Margin="Margin.Dense"
+                              HelperText="Used when no API key is set." />
                 <MudTextField @bind-Value="_draft.Password" Label="WebUI password" InputType="InputType.Password" Variant="Variant.Outlined" Margin="Margin.Dense"
-                              HelperText="@(_hasPassword ? "Leave blank to keep the password already stored." : "Stored encrypted. It is not sent back to the browser.")" />
+                              HelperText="@(_hasPassword ? "Leave blank to keep the password already stored." : "Used when no API key is set. Stored encrypted. It is not sent back to the browser.")" />
             }
             @if (_draft.Kind.UsesApiKey())
             {
-                <MudTextField @bind-Value="_draft.ApiKey" Label="API key" InputType="InputType.Password" Variant="Variant.Outlined" Margin="Margin.Dense"
-                              HelperText="@(_hasKey ? "Leave blank to keep the key already stored on the server." : _draft.Kind.CredentialHint())" />
+                <MudTextField @bind-Value="_draft.ApiKey" Label="@(_draft.Kind.UsesPassword() ? "API key (instead of the password)" : "API key")" InputType="InputType.Password" Variant="Variant.Outlined" Margin="Margin.Dense"
+                              HelperText="@(_hasKey ? "Leave blank to keep the key already stored on the server." : _draft.Kind.UsesPassword() ? "Optional. qBittorrent 5.2 or newer. Leave this blank to use the username and password." : _draft.Kind.CredentialHint())" />
             }
             <p class="hint">@_draft.Kind.CredentialHint()</p>
             @if (_test is not null)
@@ -219,13 +220,17 @@
         {
             _draft.ApiKey = null;
             _draft.Password = null;
-            _hasKey = _draft.Kind.UsesApiKey();
-            _hasPassword = _draft.Kind.UsesPassword();
         }
 
         Snackbar.Add(creating ? "Service added." : "Service saved.", Severity.Success);
         Refresh.Kick();
         await Reload();
+        if (!creating && _draft.Id is Guid savedId)
+        {
+            var saved = _services.FirstOrDefault(s => s.Id == savedId);
+            _hasKey = saved?.HasApiKey == true;
+            _hasPassword = saved?.HasPassword == true;
+        }
     }
 
     private async Task TestDraft()

@@ -9,6 +9,7 @@ namespace Aggregatarr.Connectors;
 /// <summary>
 /// qBittorrent WebUI API v2. qBittorrent 5 (WebAPI 2.11+) renamed pause/resume to stop/start.
 /// Older 4.x servers still expose pause/resume, so a 404 falls back.
+/// qBittorrent 5.2 (WebAPI 2.14.1) accepts <c>Authorization: Bearer</c> and does not use the login cookie.
 /// </summary>
 public sealed class QBittorrentConnector : IMediaConnector
 {
@@ -27,7 +28,7 @@ public sealed class QBittorrentConnector : IMediaConnector
     {
         try
         {
-            await LoginAsync(context, cancellationToken);
+            await AuthenticateAsync(context, cancellationToken);
             var version = await TextAsync(context, "api/v2/app/version", cancellationToken);
             return new ConnectionTestResult(true, version, null);
         }
@@ -39,7 +40,7 @@ public sealed class QBittorrentConnector : IMediaConnector
 
     public async Task<ConnectorSnapshot> PollAsync(ConnectorContext context, PollDepth depth, CancellationToken cancellationToken)
     {
-        await LoginAsync(context, cancellationToken);
+        await AuthenticateAsync(context, cancellationToken);
         var version = await TextAsync(context, "api/v2/app/version", cancellationToken);
         var torrents = await ConnectorHttp.SendJsonAsync(
             context.Http,
@@ -49,7 +50,7 @@ public sealed class QBittorrentConnector : IMediaConnector
             "qBittorrent",
             context.ApiKey,
             context.Password,
-            Referer(context),
+            RequestHeaders(context),
             null,
             cancellationToken);
 
@@ -126,7 +127,7 @@ public sealed class QBittorrentConnector : IMediaConnector
 
     public async Task ExecuteAsync(ConnectorContext context, MediaAction action, CancellationToken cancellationToken)
     {
-        await LoginAsync(context, cancellationToken);
+        await AuthenticateAsync(context, cancellationToken);
         switch (action)
         {
             case PauseItemAction pause:
@@ -153,6 +154,14 @@ public sealed class QBittorrentConnector : IMediaConnector
         }
     }
 
+    private Task AuthenticateAsync(ConnectorContext context, CancellationToken cancellationToken)
+    {
+        // A key is sent on every request. qBittorrent forbids that key from calling auth/login.
+        if (!string.IsNullOrWhiteSpace(context.ApiKey))
+            return Task.CompletedTask;
+        return LoginAsync(context, cancellationToken);
+    }
+
     private async Task LoginAsync(ConnectorContext context, CancellationToken cancellationToken)
     {
         var form = new FormUrlEncodedContent(new Dictionary<string, string>
@@ -168,7 +177,7 @@ public sealed class QBittorrentConnector : IMediaConnector
             "qBittorrent",
             context.ApiKey,
             context.Password,
-            Referer(context),
+            RequestHeaders(context),
             form,
             cancellationToken);
 
@@ -185,7 +194,7 @@ public sealed class QBittorrentConnector : IMediaConnector
             "qBittorrent",
             context.ApiKey,
             context.Password,
-            Referer(context),
+            RequestHeaders(context),
             null,
             cancellationToken);
 
@@ -216,16 +225,18 @@ public sealed class QBittorrentConnector : IMediaConnector
         {
             Content = new FormUrlEncodedContent(fields)
         };
-        foreach (var header in Referer(context))
+        foreach (var header in RequestHeaders(context))
             request.Headers.TryAddWithoutValidation(header.Key, header.Value);
         _logger.LogInformation("qBittorrent POST {Path}", path);
         using var response = await context.Http.SendAsync(request, cancellationToken);
         return response.StatusCode;
     }
 
-    private static IEnumerable<KeyValuePair<string, string>> Referer(ConnectorContext context)
+    private static IEnumerable<KeyValuePair<string, string>> RequestHeaders(ConnectorContext context)
     {
         yield return new KeyValuePair<string, string>("Referer", context.BaseUri.ToString());
+        if (!string.IsNullOrWhiteSpace(context.ApiKey))
+            yield return new KeyValuePair<string, string>("Authorization", "Bearer " + context.ApiKey.Trim());
     }
 
     internal static bool IsDownload(string state, double progress)

@@ -20,7 +20,13 @@ public static class ServiceKindInfo
         _ => kind.ToString()
     };
 
-    public static bool UsesApiKey(this ServiceKind kind) => kind != ServiceKind.QBittorrent;
+    public static bool UsesApiKey(this ServiceKind kind) => true;
+
+    /// <summary>
+    /// qBittorrent 5.2+ accepts an API key instead of a WebUI username and password.
+    /// Every other app still requires a key.
+    /// </summary>
+    public static bool RequiresApiKey(this ServiceKind kind) => kind != ServiceKind.QBittorrent;
 
     public static bool UsesPassword(this ServiceKind kind) => kind == ServiceKind.QBittorrent;
 
@@ -43,7 +49,7 @@ public static class ServiceKindInfo
         ServiceKind.Lidarr => "Lidarr → Settings → General → Security → API Key.",
         ServiceKind.Prowlarr => "Prowlarr → Settings → General → Security → API Key.",
         ServiceKind.Bazarr => "Bazarr → Settings → General → Security → API Key.",
-        ServiceKind.QBittorrent => "qBittorrent → Tools → Options → Web UI → Authentication.",
+        ServiceKind.QBittorrent => "Use an API key or a WebUI username and password. qBittorrent 5.2 or newer: Options → WebUI → API Key. Older versions use the WebUI username and password.",
         ServiceKind.Sabnzbd => "SABnzbd → Settings → General → Security → API Key. Sent as the apikey query parameter. SABnzbd ignores the X-Api-Key header.",
         _ => ""
     };
